@@ -87,7 +87,7 @@ def upload_document(
 
             temporary_file.seek(0)
 
-            upload_file(
+            stored_path = upload_file(
                 temporary_file,
                 object_key,
                 content_type="application/pdf",
@@ -98,7 +98,7 @@ def upload_document(
             title=clean_title,
             original_filename=original_filename,
             stored_filename=stored_filename,
-            file_path=object_key,
+            file_path=stored_path,
             file_size=size,
             content_type="application/pdf",
             owner_id=current_user.id,
@@ -116,11 +116,11 @@ def upload_document(
 
         if uploaded:
             try:
-                delete_file(object_key)
+                delete_file(stored_path)
             except Exception as cleanup_error:
                 try:
                     task = FileDeletionTask(
-                        file_path=object_key,
+                        file_path=stored_path,
                         attempts=1,
                         last_error=str(cleanup_error)[:2000],
                     )
@@ -244,12 +244,12 @@ def delete_document(
     current_user: User,
 ) -> None:
     document = get_document(db, document_id, current_user)
-    object_key = document.file_path
+    file_path = document.file_path
 
     try:
         # Record the cleanup task and delete the document
         # in the same database transaction.
-        task = FileDeletionTask(file_path=object_key)
+        task = FileDeletionTask(file_path=file_path)
         db.add(task)
         db.delete(document)
         db.commit()
@@ -258,9 +258,9 @@ def delete_document(
         db.rollback()
         raise
 
-    # Attempt deletion from Backblaze B2.
+   # Attempt deletion from the configured storage backend.
     try:
-        delete_file(object_key)
+        delete_file(file_path)
 
         db.delete(task)
         db.commit()
@@ -273,7 +273,7 @@ def delete_document(
             pending_task = (
                 db.query(FileDeletionTask)
                 .filter(
-                    FileDeletionTask.file_path == object_key
+                    FileDeletionTask.file_path == file_path
                 )
                 .first()
             )

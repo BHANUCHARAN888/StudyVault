@@ -70,7 +70,11 @@ def _send_email(
                 settings.smtp_email,
                 settings.smtp_app_password.get_secret_value(),
             )
-            server.send_message(message)
+            refused = server.send_message(message)
+            if refused:
+               logger.error("SMTP refused recipients: %s", refused)
+            else:
+               logger.info("SMTP accepted message for recipient: %s", recipient_email)
 
     except (smtplib.SMTPException, OSError) as exc:
         logger.exception("Failed to send email through SMTP")

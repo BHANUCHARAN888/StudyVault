@@ -100,6 +100,12 @@ def open_document_file(
             detail="Unable to retrieve PDF from storage",
         ) from exc
 
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="PDF file not found",
+        ) from exc
+
     def stream_file():
         try:
             while chunk := file_body.read(1024 * 1024):

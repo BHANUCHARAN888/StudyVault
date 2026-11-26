@@ -31,6 +31,16 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
 
     max_file_size_mb: int = 50
+    # storage path 
+    storage_dir: Path = BASE_DIR / "storage" / "documents"
+
+    @field_validator("storage_dir", mode="after")
+    @classmethod
+    def resolve_storage_dir(cls, value: Path) -> Path:
+        if not value.is_absolute():
+           value = BASE_DIR / value
+        return value.resolve()
+
     # Backblaze B2
     b2_key_id: str | None = None
     b2_application_key: SecretStr | None = None

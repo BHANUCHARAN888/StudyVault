@@ -41,6 +41,11 @@ TestingSessionLocal = sessionmaker(
 def client(tmp_path, monkeypatch):
     Base.metadata.create_all(bind=test_engine)
 
+    monkeypatch.setattr(
+        "app.services.auth_service.send_verification_email",
+        lambda recipient_email, verification_url: None,
+    )
+
     def override_get_db():
         db = TestingSessionLocal()
         try:
@@ -1073,6 +1078,7 @@ def test_document_delete_success(client, monkeypatch):
 
     def fake_upload_file(file, object_key, content_type):
         uploaded_objects.append(object_key)
+        return object_key
 
     def fake_delete_file(object_key):
         deleted_objects.append(object_key)
@@ -1155,7 +1161,7 @@ def test_user_cannot_delete_another_users_document(client, monkeypatch):
     deleted_objects = []
 
     def fake_upload_file(file, object_key, content_type):
-        pass
+        return object_key
 
     def fake_delete_file(object_key):
         deleted_objects.append(object_key)
@@ -1225,6 +1231,7 @@ def test_failed_upload_cleanup_creates_deletion_task(client, monkeypatch):
 
     def fake_upload(file_object, object_key, content_type):
         uploaded_objects.append(object_key)
+        return object_key
 
     def failing_delete(object_key):
         raise PermissionError("Simulated B2 cleanup failure")
