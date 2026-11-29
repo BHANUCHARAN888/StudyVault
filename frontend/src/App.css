@@ -1346,9 +1346,10 @@ body,
     width: min(82vw, 300px);
     min-width: 0;
     height: 100dvh;
-    min-height: 100vh;
+    min-height: 0;
+    box-sizing: border-box;
     padding: 24px 18px;
-    overflow-y: auto;
+    overflow: hidden;
     box-shadow: 18px 0 40px rgb(15 23 42 / 18%);
     transform: translateX(-105%);
     visibility: hidden;
@@ -1495,6 +1496,10 @@ body,
   .pagination button {
     min-width: 36px;
     min-height: 36px;
+  }
+
+  .sidebar-footer {
+    flex-shrink: 0;
   }
 }
 
